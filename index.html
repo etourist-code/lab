@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>데이터센터 구축 요구사항 추정기</title>
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-dark: #1e429f;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', 'Apple SD Gothic Neo', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        header {
+            background: linear-gradient(135deg, #1a3a6e 0%, #1a56db 60%, #0284c7 100%);
+            color: white;
+            padding: 2.5rem 2rem 2rem;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.4rem;
+        }
+        header p {
+            opacity: 0.8;
+            font-size: 0.95rem;
+        }
+
+        /* ── Layout ── */
+        .container {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* ── Input Card ── */
+        .input-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            box-shadow: var(--shadow-md);
+            padding: 1.75rem 2rem;
+            margin-bottom: 1.75rem;
+        }
+        .input-card h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 1.25rem;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .mw-box {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+        #mwInput {
+            width: 110px;
+            padding: 0.55rem 0.75rem;
+            font-size: 2rem;
+            font-weight: 800;
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            text-align: center;
+            color: var(--primary);
+            outline: none;
+            transition: box-shadow 0.15s;
+        }
+        #mwInput:focus {
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.18);
+        }
+        .mw-unit {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+        .slider-wrap {
+            flex: 1;
+            min-width: 220px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary) var(--pct, 5%), var(--border) var(--pct, 5%));
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+        }
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.3rem;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        /* ── Metric Cards ── */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 1.1rem;
+            margin-bottom: 1.75rem;
+        }
+        .metric-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            padding: 1.4rem 1.5rem;
+            border-left: 4px solid var(--accent, var(--primary));
+            transition: box-shadow 0.2s;
+        }
+        .metric-card:hover { box-shadow: var(--shadow-md); }
+        .metric-card.c-blue  { --accent: #1a56db; }
+        .metric-card.c-teal  { --accent: #0d9488; }
+        .metric-card.c-amber { --accent: #d97706; }
+        .metric-card.c-violet{ --accent: #7c3aed; }
+        .metric-card.c-rose  { --accent: #e11d48; }
+
+        .metric-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin-bottom: 0.6rem;
+        }
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.1;
+            color: var(--text);
+        }
+        .metric-value .unit {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-left: 0.2em;
+        }
+        .metric-alts {
+            margin-top: 0.55rem;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+        .metric-note {
+            margin-top: 0.6rem;
+            padding-top: 0.6rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+        .range-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 0.35rem;
+        }
+        .range-bar-wrap {
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 0.3rem 0;
+            position: relative;
+        }
+        .range-bar-fill {
+            height: 100%;
+            background: var(--accent, var(--primary));
+            border-radius: 2px;
+            opacity: 0.5;
+        }
+        .range-dot {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent, var(--primary));
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        /* ── Reference Table ── */
+        .table-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            box-shadow: var(--shadow-md);
+            padding: 1.75rem 2rem;
+            margin-bottom: 1.75rem;
+            overflow-x: auto;
+        }
+        .table-card h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            color: var(--text);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        thead th {
+            padding: 0.65rem 1rem;
+            text-align: left;
+            background: #f8fafc;
+            color: var(--text-secondary);
+            font-weight: 700;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+        tbody td {
+            padding: 0.65rem 1rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: #f8fafc; }
+        td.est-col {
+            font-weight: 700;
+            color: var(--primary);
+        }
+        td.na { color: #cbd5e1; }
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+        .b-k1 { background: #dbeafe; color: #1d4ed8; }
+        .b-k2 { background: #d1fae5; color: #065f46; }
+        .b-k3 { background: #ede9fe; color: #5b21b6; }
+        .b-est { background: #fef3c7; color: #92400e; }
+        .row-group td:first-child { font-weight: 600; }
+
+        /* ── Notes ── */
+        .notes-card {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 14px;
+            padding: 1.5rem 1.75rem;
+            margin-bottom: 1.75rem;
+        }
+        .notes-card h3 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #92400e;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.75rem;
+        }
+        .notes-card ul {
+            padding-left: 1.2rem;
+            font-size: 0.85rem;
+            color: #78350f;
+            line-height: 1.85;
+        }
+
+        /* ── Reference Info ── */
+        .ref-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.1rem;
+            margin-bottom: 1.75rem;
+        }
+        .ref-info-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            padding: 1.4rem 1.5rem;
+        }
+        .ref-info-card h3 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .ref-info-card dl {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.3rem 0.75rem;
+            font-size: 0.8rem;
+        }
+        .ref-info-card dt { color: var(--text-secondary); }
+        .ref-info-card dd { font-weight: 600; text-align: right; }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.35rem; }
+            .metric-value { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>데이터센터 구축 요구사항 추정기</h1>
+    <p>IT Load (MW) 기반으로 수전 용량 · 면적 · 용수 · 인력을 추정합니다</p>
+</header>
+
+<div class="container">
+
+    <!-- ── Input ── -->
+    <div class="input-card">
+        <h2>IT 부하 입력</h2>
+        <div class="input-row">
+            <div class="mw-box">
+                <input type="number" id="mwInput" value="100" min="1" max="5000" step="1">
+                <span class="mw-unit">MW</span>
+            </div>
+            <div class="slider-wrap">
+                <input type="range" id="mwSlider" min="1" max="2000" value="100" step="1">
+                <div class="slider-labels">
+                    <span>1 MW</span>
+                    <span>500 MW</span>
+                    <span>1,000 MW</span>
+                    <span>2,000 MW</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Metric Cards ── -->
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <!-- ── Reference Detail Table ── -->
+    <div class="table-card">
+        <h2>레퍼런스별 추정 비교</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>항목</th>
+                    <th><span class="badge b-k1">K1</span> 수도권</th>
+                    <th><span class="badge b-k2">K2</span> 지방 A</th>
+                    <th><span class="badge b-k3">K3</span> 지방 B</th>
+                    <th><span class="badge b-est">권장 추정</span></th>
+                </tr>
+            </thead>
+            <tbody id="refTableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- ── Raw Reference Data ── -->
+    <div class="ref-info-grid" id="refInfoGrid"></div>
+
+    <!-- ── Notes ── -->
+    <div class="notes-card">
+        <h3>추정 방법론 및 주의사항</h3>
+        <ul>
+            <li><strong>수전 용량</strong>: K1·K2 비율 1.600, K3 비율 1.333 의 산술 평균(≈ 1.511)을 IT 부하에 곱합니다.</li>
+            <li><strong>대지면적</strong>: K1 130.2 sqm/MW(도심 고층), K2 357.8 sqm/MW(지방 저층), K3 227.1 sqm/MW(대규모) 비율의 산술 평균을 사용합니다.</li>
+            <li><strong>총 연면적</strong>: K1(987.8 sqm/MW)·K2(991.7 sqm/MW) 두 실적의 평균 ≈ 989.8 sqm/MW 를 적용합니다. K3에는 연면적 데이터가 없습니다.</li>
+            <li><strong>용수량</strong>: K2 레퍼런스 기준(하절기 최대 200 ton/hr / 100 MW → 2.0 ton/hr/MW)만 이용 가능합니다.</li>
+            <li><strong>운용 인력</strong>: K2 레퍼런스 기준(120명 / 100 MW → 1.2명/MW)만 이용 가능합니다.</li>
+            <li>본 추정치는 초기 기획 참고용이며, 실제 설계·허가 시에는 현장 조건 및 상세 엔지니어링 분석이 필요합니다.</li>
+        </ul>
+    </div>
+
+</div>
+
+<footer>
+    데이터센터 구축 요구사항 추정기 &nbsp;|&nbsp; K1 · K2 · K3 레퍼런스 기반
+</footer>
+
+<script>
+    /* ═══════════════════════════════════════════
+       단위 변환 상수
+    ═══════════════════════════════════════════ */
+    const PYEONG_TO_SQM = 3.305785;   // 1평 = 3.305785 sqm
+    const ACRES_TO_SQM  = 4046.856;   // 1 acre = 4046.856 sqm
+
+    /* ═══════════════════════════════════════════
+       레퍼런스 원본 데이터 (모두 sqm 통일)
+    ═══════════════════════════════════════════ */
+    const REF = {
+        K1: {
+            label: 'K1 – 한국 수도권',
+            it_mw:          75,
+            power_mw:       120,
+            land_sqm:       9764.90,
+            floor_sqm:      74082.28,
+            water_ton_hr:   null,
+            staff:          null,
+        },
+        K2: {
+            label: 'K2 – 한국 지방 A',
+            it_mw:          100,
+            power_mw:       160,
+            land_sqm:       (4557 + 6265) * PYEONG_TO_SQM,   // 10,822평
+            floor_sqm:      30000 * PYEONG_TO_SQM,            // 30,000평
+            water_ton_hr:   200,
+            staff:          120,
+        },
+        K3: {
+            label: 'K3 – 한국 지방 B',
+            it_mw:          900,
+            power_mw:       1200,
+            land_sqm:       50.5 * ACRES_TO_SQM,              // 50.5 acres
+            floor_sqm:      null,
+            water_ton_hr:   null,
+            staff:          null,
+        },
+    };
+
+    /* ═══════════════════════════════════════════
+       MW 당 비율 계산
+    ═══════════════════════════════════════════ */
+    const RATIO = {};
+    for (const [k, r] of Object.entries(REF)) {
+        RATIO[k] = {
+            power:    r.power_mw      / r.it_mw,
+            land_sqm: r.land_sqm      / r.it_mw,
+            floor_sqm: r.floor_sqm !== null ? r.floor_sqm / r.it_mw : null,
+            water:    r.water_ton_hr !== null ? r.water_ton_hr / r.it_mw : null,
+            staff:    r.staff        !== null ? r.staff        / r.it_mw : null,
+        };
+    }
+
+    /* ═══════════════════════════════════════════
+       추정 함수 (단일 레퍼런스)
+    ═══════════════════════════════════════════ */
+    function estimateByRef(mw, key) {
+        const r = RATIO[key];
+        return {
+            power_mw:    r.power    * mw,
+            land_sqm:    r.land_sqm * mw,
+            floor_sqm:   r.floor_sqm !== null ? r.floor_sqm * mw : null,
+            water_ton_hr: r.water   !== null ? r.water   * mw : null,
+            staff:        r.staff   !== null ? Math.round(r.staff * mw) : null,
+        };
+    }
+
+    /* ═══════════════════════════════════════════
+       추정 함수 (권장 – 가용 레퍼런스 산술 평균)
+    ═══════════════════════════════════════════ */
+    function estimateRecommended(mw) {
+        // 수전: K1·K2·K3 평균
+        const power_ratio = (RATIO.K1.power + RATIO.K2.power + RATIO.K3.power) / 3;
+        // 대지: K1·K2·K3 평균
+        const land_ratio  = (RATIO.K1.land_sqm + RATIO.K2.land_sqm + RATIO.K3.land_sqm) / 3;
+        // 연면: K1·K2 평균 (K3 없음)
+        const floor_ratio = (RATIO.K1.floor_sqm + RATIO.K2.floor_sqm) / 2;
+        // 용수: K2만
+        const water_ratio = RATIO.K2.water;
+        // 인력: K2만
+        const staff_ratio = RATIO.K2.staff;
+
+        return {
+            power_mw:    power_ratio * mw,
+            land_sqm:    land_ratio  * mw,
+            floor_sqm:   floor_ratio * mw,
+            water_ton_hr: water_ratio * mw,
+            staff:        Math.round(staff_ratio * mw),
+        };
+    }
+
+    /* ═══════════════════════════════════════════
+       숫자 포매팅
+    ═══════════════════════════════════════════ */
+    const ko = val => val.toLocaleString('ko-KR');
+
+    function fmtNum(n, dec = 1) {
+        if (n === null || n === undefined) return null;
+        return (+n).toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function fmtInt(n) {
+        if (n === null || n === undefined) return null;
+        return Math.round(n).toLocaleString('ko-KR');
+    }
+
+    const sqmToPyeong = v => v / PYEONG_TO_SQM;
+    const sqmToAcres  = v => v / ACRES_TO_SQM;
+
+    /* ═══════════════════════════════════════════
+       메인 렌더
+    ═══════════════════════════════════════════ */
+    function render() {
+        const mw  = Math.max(0.1, parseFloat(document.getElementById('mwInput').value) || 100);
+        const est = estimateRecommended(mw);
+        const k1  = estimateByRef(mw, 'K1');
+        const k2  = estimateByRef(mw, 'K2');
+        const k3  = estimateByRef(mw, 'K3');
+
+        // 슬라이더 그라데이션 갱신
+        const slider = document.getElementById('mwSlider');
+        const pct = Math.min(100, ((Math.min(mw, 2000) - 1) / (2000 - 1)) * 100);
+        slider.style.setProperty('--pct', pct + '%');
+
+        renderMetrics(mw, est, k1, k2, k3);
+        renderTable(k1, k2, k3, est);
+        renderRefInfo();
+    }
+
+    /* ── Metric Cards ── */
+    function renderMetrics(mw, est, k1, k2, k3) {
+        const cards = [
+            {
+                cls: 'c-blue',
+                label: '수전 용량',
+                main: fmtNum(est.power_mw, 1),
+                unit: 'MW',
+                alts: [`IT 부하의 ${fmtNum(est.power_mw / mw * 100, 1)}%`],
+                note: `레퍼런스 범위: ${fmtNum(k3.power_mw, 1)} – ${fmtNum(k1.power_mw, 1)} MW`,
+                rangeMin: k3.power_mw,
+                rangeMax: k1.power_mw,
+                rangeVal: est.power_mw,
+            },
+            {
+                cls: 'c-teal',
+                label: '필요 대지면적',
+                main: fmtInt(sqmToPyeong(est.land_sqm)),
+                unit: '평',
+                alts: [
+                    `${fmtInt(est.land_sqm)} sqm`,
+                    `${fmtNum(sqmToAcres(est.land_sqm), 2)} acres`,
+                ],
+                note: `레퍼런스 범위: ${fmtInt(sqmToPyeong(k1.land_sqm))} – ${fmtInt(sqmToPyeong(k2.land_sqm))} 평`,
+                rangeMin: k1.land_sqm,
+                rangeMax: k2.land_sqm,
+                rangeVal: est.land_sqm,
+            },
+            {
+                cls: 'c-amber',
+                label: '총 연면적',
+                main: fmtInt(sqmToPyeong(est.floor_sqm)),
+                unit: '평',
+                alts: [
+                    `${fmtInt(est.floor_sqm)} sqm`,
+                    `${fmtNum(sqmToAcres(est.floor_sqm), 2)} acres`,
+                ],
+                note: `K1·K2 기준 (K3 데이터 없음)`,
+                rangeMin: k1.floor_sqm,
+                rangeMax: k2.floor_sqm,
+                rangeVal: est.floor_sqm,
+            },
+            {
+                cls: 'c-violet',
+                label: '용수량 (하절기 최대)',
+                main: fmtNum(est.water_ton_hr, 1),
+                unit: 'ton/hr',
+                alts: [],
+                note: 'K2 레퍼런스 기준',
+                rangeMin: null,
+                rangeMax: null,
+                rangeVal: null,
+            },
+            {
+                cls: 'c-rose',
+                label: '운용 인력',
+                main: fmtInt(est.staff),
+                unit: '명',
+                alts: [],
+                note: 'K2 레퍼런스 기준',
+                rangeMin: null,
+                rangeMax: null,
+                rangeVal: null,
+            },
+        ];
+
+        document.getElementById('metricsGrid').innerHTML = cards.map(c => {
+            let rangeHtml = '';
+            if (c.rangeMin !== null && c.rangeMax !== null && c.rangeVal !== null) {
+                const span = c.rangeMax - c.rangeMin;
+                const pct  = span > 0 ? Math.min(100, Math.max(0, (c.rangeVal - c.rangeMin) / span * 100)) : 50;
+                const fillPct = span > 0 ? Math.min(100, (c.rangeVal - c.rangeMin) / span * 100) : 50;
+                rangeHtml = `
+                    <div class="range-bar-wrap">
+                        <div class="range-bar-fill" style="width:${fillPct}%"></div>
+                        <div class="range-dot" style="left:calc(${pct}% - 5px)"></div>
+                    </div>
+                    <div class="range-row"><span>최저</span><span>최고</span></div>`;
+            }
+            return `
+            <div class="metric-card ${c.cls}">
+                <div class="metric-label">${c.label}</div>
+                <div class="metric-value">${c.main}<span class="unit">${c.unit}</span></div>
+                <div class="metric-alts">${c.alts.map(a => `<div>${a}</div>`).join('')}</div>
+                ${rangeHtml}
+                <div class="metric-note">${c.note}</div>
+            </div>`;
+        }).join('');
+    }
+
+    /* ── Reference Table ── */
+    function cell(val, unit = '') {
+        if (val === null || val === undefined) return `<td class="na">—</td>`;
+        return `<td>${val}${unit ? ' ' + unit : ''}</td>`;
+    }
+    function estCell(val, unit = '') {
+        if (val === null) return `<td class="est-col na">—</td>`;
+        return `<td class="est-col">${val}${unit ? ' ' + unit : ''}</td>`;
+    }
+
+    function renderTable(k1, k2, k3, est) {
+        const rows = [
+            {
+                label: '수전 용량',
+                k1:  fmtNum(k1.power_mw, 1) + ' MW',
+                k2:  fmtNum(k2.power_mw, 1) + ' MW',
+                k3:  fmtNum(k3.power_mw, 1) + ' MW',
+                est: fmtNum(est.power_mw, 1) + ' MW',
+                hasK1: true, hasK2: true, hasK3: true,
+            },
+            {
+                label: '대지면적 (평)',
+                k1:  fmtInt(sqmToPyeong(k1.land_sqm)),
+                k2:  fmtInt(sqmToPyeong(k2.land_sqm)),
+                k3:  fmtInt(sqmToPyeong(k3.land_sqm)),
+                est: fmtInt(sqmToPyeong(est.land_sqm)),
+                hasK1: true, hasK2: true, hasK3: true,
+            },
+            {
+                label: '대지면적 (sqm)',
+                k1:  fmtInt(k1.land_sqm),
+                k2:  fmtInt(k2.land_sqm),
+                k3:  fmtInt(k3.land_sqm),
+                est: fmtInt(est.land_sqm),
+                hasK1: true, hasK2: true, hasK3: true,
+            },
+            {
+                label: '대지면적 (acres)',
+                k1:  fmtNum(sqmToAcres(k1.land_sqm), 2),
+                k2:  fmtNum(sqmToAcres(k2.land_sqm), 2),
+                k3:  fmtNum(sqmToAcres(k3.land_sqm), 2),
+                est: fmtNum(sqmToAcres(est.land_sqm), 2),
+                hasK1: true, hasK2: true, hasK3: true,
+            },
+            {
+                label: '총 연면적 (평)',
+                k1:  fmtInt(sqmToPyeong(k1.floor_sqm)),
+                k2:  fmtInt(sqmToPyeong(k2.floor_sqm)),
+                k3:  null,
+                est: fmtInt(sqmToPyeong(est.floor_sqm)),
+                hasK1: true, hasK2: true, hasK3: false,
+            },
+            {
+                label: '총 연면적 (sqm)',
+                k1:  fmtInt(k1.floor_sqm),
+                k2:  fmtInt(k2.floor_sqm),
+                k3:  null,
+                est: fmtInt(est.floor_sqm),
+                hasK1: true, hasK2: true, hasK3: false,
+            },
+            {
+                label: '총 연면적 (acres)',
+                k1:  fmtNum(sqmToAcres(k1.floor_sqm), 2),
+                k2:  fmtNum(sqmToAcres(k2.floor_sqm), 2),
+                k3:  null,
+                est: fmtNum(sqmToAcres(est.floor_sqm), 2),
+                hasK1: true, hasK2: true, hasK3: false,
+            },
+            {
+                label: '용수량 (ton/hr)',
+                k1:  null,
+                k2:  fmtNum(k2.water_ton_hr, 1),
+                k3:  null,
+                est: fmtNum(est.water_ton_hr, 1),
+                hasK1: false, hasK2: true, hasK3: false,
+            },
+            {
+                label: '운용 인력 (명)',
+                k1:  null,
+                k2:  fmtInt(k2.staff),
+                k3:  null,
+                est: fmtInt(est.staff),
+                hasK1: false, hasK2: true, hasK3: false,
+            },
+        ];
+
+        document.getElementById('refTableBody').innerHTML = rows.map(r => `
+            <tr class="row-group">
+                <td>${r.label}</td>
+                ${r.hasK1 ? cell(r.k1) : '<td class="na">—</td>'}
+                ${r.hasK2 ? cell(r.k2) : '<td class="na">—</td>'}
+                ${r.hasK3 ? cell(r.k3) : '<td class="na">—</td>'}
+                ${estCell(r.est)}
+            </tr>`).join('');
+    }
+
+    /* ── Reference Info Cards (static) ── */
+    function renderRefInfo() {
+        const infos = [
+            {
+                key: 'K1',
+                badge: '<span class="badge b-k1">K1</span>',
+                title: '한국 수도권',
+                items: [
+                    ['IT 용량', '75 MW'],
+                    ['수전 용량', '120 MW'],
+                    ['대지면적', '9,764.90 sqm'],
+                    ['층수', '지하5·지상10층'],
+                    ['건축면적', '5,822.69 sqm'],
+                    ['건폐율', '60%'],
+                    ['지상연면적', '47,620.44 sqm'],
+                    ['지하연면적', '26,461.84 sqm'],
+                    ['전체연면적', '74,082.28 sqm'],
+                    ['용적율', '466%'],
+                    ['최고높이', '89.8 m'],
+                    ['공사기간', '58개월'],
+                ],
+            },
+            {
+                key: 'K2',
+                badge: '<span class="badge b-k2">K2</span>',
+                title: '한국 지방 A',
+                items: [
+                    ['IT 용량', '100 MW'],
+                    ['수전 용량', '160 MW'],
+                    ['대지면적', '10,822평 (2필지)'],
+                    ['전체연면적', '30,000평'],
+                    ['층수', '지상 5층'],
+                    ['층고', '8m 이상'],
+                    ['하중', '2.4 ton/sqm 이상'],
+                    ['용수', '200 ton/hr (하절기)'],
+                    ['운영인력', '120명'],
+                    ['공사기간', '41개월'],
+                    ['', ''],
+                    ['', ''],
+                ],
+            },
+            {
+                key: 'K3',
+                badge: '<span class="badge b-k3">K3</span>',
+                title: '한국 지방 B',
+                items: [
+                    ['IT 용량', '900 MW'],
+                    ['수전 용량', '1,200 MW (1.2 GW)'],
+                    ['대지면적', '50.5 acres'],
+                    ['층수', '지상 8층'],
+                    ['', ''],
+                    ['', ''],
+                    ['', ''],
+                    ['', ''],
+                    ['', ''],
+                    ['', ''],
+                    ['', ''],
+                    ['', ''],
+                ],
+            },
+        ];
+
+        document.getElementById('refInfoGrid').innerHTML = infos.map(info => `
+            <div class="ref-info-card">
+                <h3>${info.badge} ${info.title} 레퍼런스 원본</h3>
+                <dl>
+                    ${info.items.filter(([k]) => k).map(([k, v]) => `
+                        <dt>${k}</dt><dd>${v}</dd>
+                    `).join('')}
+                </dl>
+            </div>`).join('');
+    }
+
+    /* ═══════════════════════════════════════════
+       이벤트 바인딩
+    ═══════════════════════════════════════════ */
+    const mwInput  = document.getElementById('mwInput');
+    const mwSlider = document.getElementById('mwSlider');
+
+    mwInput.addEventListener('input', () => {
+        const v = Math.max(1, parseFloat(mwInput.value) || 1);
+        mwSlider.value = Math.min(v, 2000);
+        render();
+    });
+
+    mwSlider.addEventListener('input', () => {
+        mwInput.value = mwSlider.value;
+        render();
+    });
+
+    render(); // 초기 렌더
+</script>
+</body>
+</html>
